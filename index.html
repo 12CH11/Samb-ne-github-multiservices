@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gestion Sambéne Multiservices</title>
+<style>
+  /* Reset & base */
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin:0; padding:0; background: #f0f4f8;
+    color: #222;
+  }
+  header {
+    background: #003366;
+    color: white;
+    padding: 1rem 1.5rem;
+    display: flex; align-items: center; gap: 1rem;
+    user-select:none;
+  }
+  header img {
+    height: 45px;
+  }
+  header h1 {
+    margin:0; font-weight: 700; font-size: 1.6rem;
+  }
+  main {
+    max-width: 1150px;
+    margin: 1.5rem auto;
+    padding: 0 1rem 2rem;
+  }
+  .tabs {
+    display: flex;
+    gap: 1rem;
+    border-bottom: 3px solid #ccc;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 0.65rem 1.3rem;
+    cursor: pointer;
+    border-radius: 8px 8px 0 0;
+    background: #d9e3f0;
+    font-weight: 600;
+    color: #003366;
+    user-select:none;
+    transition: background-color 0.3s ease;
+  }
+  .tab.active {
+    background: #003366;
+    color: white;
+    font-weight: 700;
+    border-bottom: 3px solid #003366;
+  }
+  .content {
+    background: white;
+    padding: 1.5rem 2rem;
+    border-radius: 0 8px 8px 8px;
+    box-shadow: 0 4px 15px rgb(0 0 0 / 0.1);
+  }
+  label {
+    display: block;
+    margin: 0.6rem 0 0.25rem;
+    font-weight: 600;
+  }
+  input[type=text], input[type=number], input[type=password], input[type=email], select {
+    width: 100%;
+    padding: 0.5rem 0.8rem;
+    margin-bottom: 1rem;
+    border: 1.8px solid #a9bddb;
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: border-color 0.3s ease;
+  }
+  input[type=text]:focus, input[type=number]:focus, input[type=password]:focus, input[type=email]:focus, select:focus {
+    border-color: #003366;
+    outline: none;
+  }
+  button {
+    background: #003366;
+    color: white;
+    border: none;
+    padding: 0.7rem 1.5rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-top: 0.3rem;
+    transition: background-color 0.3s ease;
+  }
+  button:hover {
+    background: #002244;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+    font-size: 0.95rem;
+  }
+  th, td {
+    border: 1px solid #c5d0e6;
+    padding: 0.55rem 0.9rem;
+    text-align: left;
+  }
+  th {
+    background: #003366;
+    color: white;
+    font-weight: 700;
+  }
+  tr:nth-child(even) {
+    background: #f4f8ff;
+  }
+  .alert-stock-low {
+    color: #a80000;
+    font-weight: 700;
+  }
+  /* Modal Login */
+  #loginModal {
+    position: fixed;
+    top: 0; left:0; right:0; bottom:0;
+    background: rgba(0,0,0,0.55);
+    display: flex; align-items:center; justify-content:center;
+    z-index: 9999;
+  }
+  #loginModal .modal-content {
+    background: white;
+    padding: 2.5rem 3rem;
+    border-radius: 10px;
+    width: 360px;
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.3);
+    text-align: center;
+  }
+  #loginModal h2 {
+    margin: 0 0 1.3rem 0;
+    font-weight: 700;
+    font-size: 1.7rem;
+    color: #003366;
+  }
+  #loginModal input[type=password] {
+    font-size: 1.3rem;
+    padding: 0.5rem 0.7rem;
+    width: 100%;
+    border: 2px solid #a9bddb;
+    border-radius: 7px;
+    transition: border-color 0.3s ease;
+  }
+  #loginModal input[type=password]:focus {
+    border-color: #003366;
+    outline: none;
+  }
+  #loginModal button {
+    margin-top: 1.5rem;
+    font-size: 1.3rem;
+    width: 100%;
+    padding: 0.6rem;
+  }
+  #loginError {
+    margin-top: 1rem;
+    color: #a80000;
+    font-weight: 700;
+    display: none;
+  }
+  /* Stats container */
+  #statsContainer {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+  .chart-wrapper {
+    flex: 1 1 350px;
+    background: #e6eefc;
+    border-radius: 10px;
+    padding: 1rem 1.5rem;
+    box-shadow: inset 0 0 8px rgb(0 51 102 / 0.1);
+  }
+  .chart-wrapper h3 {
+    margin-top: 0;
+    font-weight: 700;
+    color: #003366;
+    margin-bottom: 0.8rem;
+  }
+  /* Responsive */
+  @media (max-width: 720px) {
+    header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.7rem;
+    }
+    .tabs {
+      justify-content: flex-start;
+    }
+    #statsContainer {
+      flex-direction: column;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Login Modal -->
+<div id="loginModal">
+  <div class="modal-content">
+    <h2>Connexion Admin</h2>
+    <input type="password" id="adminPassword" placeholder="Mot de passe" autocomplete="off" />
+    <button id="loginBtn">Se connecter</button>
+    <p id="loginError">Mot de passe incorrect</p>
+  </div>
+</div>
+
+<header>
+  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/29/Computer_font_awesome.svg/512px-Computer_font_awesome.svg.png" alt="Logo" />
+  <h1>Gestion Sambéne Multiservices</h1>
+</header>
+
+<main>
+  <div class="tabs">
+    <div class="tab active" data-tab="dashboard">Tableau de bord</div>
+    <div class="tab" data-tab="products">Produits</div>
+    <div class="tab" data-tab="clients">Clients</div>
+    <div class="tab" data-tab="sales">Ventes</div>
+    <div class="tab" data-tab="stats">Statistiques</div>
+  </div>
+
+  <section class="content" id="dashboard" style="display:block;">
+    <h2>Tableau de bord</h2>
+    <p><strong>Total produits en stock :</strong> <span id="totalStock">0</span></p>
+    <p><strong>Total clients :</strong> <span id="totalClients">0</span></p>
+    <p><strong>Total ventes :</strong> <span id="totalSales">0</span></p>
+    <p><strong>Chiffre d'affaires total :</strong> <span id="totalRevenue">0</span> F CFA</p>
+  </section>
+
+  <section class="content" id="products" style="display:none;">
+    <h2>Gestion des produits</h2>
+    <form id="productForm">
+      <label for="productName">Nom du produit</label>
+      <input type="text" id="productName" required />
+      <label for="productCategory">Catégorie</label>
+      <input type="text" id="productCategory" placeholder="Ex : Ordinateur, Accessoire..." required />
+      <label for="productPrice">Prix unitaire (F CFA)</label>
+      <input type="number" id="productPrice" min="0" step="50" required />
+      <label for="productStock">Quantité en stock</label>
+      <input type="number" id="productStock" min="0" required />
+      <button type="submit">Ajouter / Modifier produit</button>
+    </form>
+
+    <table id="productsTable">
+      <thead>
+        <tr>
+          <th>Nom</th><th>Catégorie</th><th>Prix (F CFA)</th><th>Stock</th><th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="content" id="clients" style="display:none;">
+    <h2>Gestion des clients</h2>
+    <form id="clientForm">
+      <label for="clientName">Nom complet</label>
+      <input type="text" id="clientName" required />
+      <label for="clientPhone">Téléphone</label>
+      <input type="text" id="clientPhone" required />
+      <label for="clientEmail">Email</label>
+      <input type="email" id="clientEmail" />
+      <label for="clientAddress">Adresse</label>
+      <input type="text" id="clientAddress" />
+      <button type="submit">Ajouter / Modifier client</button>
+    </form>
+
+    <table id="clientsTable">
+      <thead>
+        <tr><th>Nom</th><th>Téléphone</th><th>Email</th><th>Adresse</th><th>Actions</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="content" id="sales" style="display:none;">
+    <h2>Gestion des ventes</h2>
+    <form id="saleForm">
+      <label for="saleClient">Client</label>
+      <select id="saleClient" required>
+        <option value="">--Choisir un client--</option>
+      </select>
+
+      <label for="saleProduct">Produit</label>
+      <select id="saleProduct" required>
+        <option value="">--Choisir un produit--</option>
+      </select>
+
+      <label for="saleQuantity">Quantité</label>
+      <input type="number" id="saleQuantity" min="1" value="1" required />
+
+      <button type="submit">Ajouter vente</button>
+    </form>
+
+    <h3>Historique des ventes</h3>
+    <table id="salesTable">
+      <thead>
+        <tr><th>Date</th><th>Client</th><th>Produit</th><th>Quantité</th><th>Total (F CFA)</th><th>Actions</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <button id="exportSalesCSV" style="margin-top:10px;">Exporter ventes CSV</button>
+  </section>
+
+  <section class="content" id="stats" style="display:none;">
+    <h2>Statistiques</h2>
+    <div id="statsContainer">
+      <div class="chart-wrapper">
+        <h3>Ventes par catégorie</h3>
+        <canvas id="salesByCategoryChart" width="400" height="300"></canvas>
+      </div>
+      <div class="chart-wrapper">
+        <h3>Produits les plus vendus</h3>
+        <canvas id="topProductsChart" width="400" height="300"></canvas>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+(() => {
+  // Admin password
+  const ADMIN_PASSWORD = "admin123";
+
+  // Elements
+  const loginModal = document.getElementById('loginModal');
+  const loginBtn = document.getElementById('loginBtn');
+  const adminPasswordInput = document.getElementById('adminPassword');
+  const loginError = document.getElementById('loginError');
+
+  const tabs = document.querySelectorAll('.tab');
+  const contents = document.querySelectorAll('.content');
+
+  const STORAGE_KEYS = {
+    products: "boutique_products",
+    clients: "boutique_clients",
+    sales: "boutique_sales"
+  };
+
+  let products = [];
+  let clients = [];
+  let sales = [];
+
+  let editingProductId = null;
+  let editingClientId = null;
+
+  // Chart instances
+  let salesByCategoryChart = null;
+  let topProductsChart = null;
+
+  // Show tab content
+  function showTab(tabName) {
+    tabs.forEach(t => {
+      t.classList.toggle('active', t.dataset.tab === tabName);
+    });
+    contents.forEach(c => {
+      c.style.display = c.id === tabName ? 'block' : 'none';
+    });
+    if (tabName === 'sales') {
+      updateSaleClientOptions();
+      updateSaleProductOptions();
+    }
+    if (tabName === 'dashboard') {
+      updateDashboard();
+    }
+    if (tabName === 'stats') {
+      renderCharts();
+    }
+  }
+
+  // Save data to localStorage
+  function saveData() {
+    localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
+    localStorage.setItem(STORAGE_KEYS.clients, JSON.stringify(clients));
+    localStorage.setItem(STORAGE_KEYS.sales, JSON.stringify(sales));
+  }
+
+  // Load data from localStorage
+  function loadData() {
+    products = JSON.parse(localStorage.getItem(STORAGE_KEYS.products) || "[]");
+    clients = JSON.parse(localStorage.getItem(STORAGE_KEYS.clients) || "[]");
+    sales = JSON.parse(localStorage.getItem(STORAGE_KEYS.sales) || "[]");
+  }
+
+  // Generate ID
+  function generateId() {
+    return '_' + Math.random().toString(36).substr(2, 9);
+  }
+
+  // Update dashboard
+  function updateDashboard() {
+    const totalStock = products.reduce((acc, p) => acc + Number(p.stock), 0);
+    const totalClients = clients.length;
+    const totalSales = sales.length;
+    const totalRevenue = sales.reduce((acc, s) => {
+      const prod = products.find(p => p.id === s.productId);
+      if (!prod) return acc;
+      return acc + prod.price * s.quantity;
+    }, 0);
+
+    document.getElementById('totalStock').textContent = totalStock;
+    document.getElementById('totalClients').textContent = totalClients;
+    document.getElementById('totalSales').textContent = totalSales;
+    document.getElementById('totalRevenue').textContent = totalRevenue.toLocaleString();
+  }
+
+  // Render tables functions (products, clients, sales)
+  function renderProducts() {
+    const tbody = document.querySelector('#productsTable tbody');
+    tbody.innerHTML = "";
+    if (products.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Aucun produit</td></tr>`;
+      return;
+    }
+    products.forEach(p => {
+      const stockClass = (p.stock <= 3) ? "alert-stock-low" : "";
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${p.name}</td>
+        <td>${p.category}</td>
+        <td>${p.price.toLocaleString()}</td>
+        <td class="${stockClass}">${p.stock}</td>
+        <td>
+          <button onclick="editProduct('${p.id}')">✏️</button>
+          <button onclick="deleteProduct('${p.id}')">🗑️</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  function renderClients() {
+    const tbody = document.querySelector('#clientsTable tbody');
+    tbody.innerHTML = "";
+    if (clients.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;">Aucun client</td></tr>`;
+      return;
+    }
+    clients.forEach(c => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${c.name}</td>
+        <td>${c.phone}</td>
+        <td>${c.email || ""}</td>
+        <td>${c.address || ""}</td>
+        <td>
+          <button onclick="editClient('${c.id}')">✏️</button>
+          <button onclick="deleteClient('${c.id}')">🗑️</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  }
+  function renderSales() {
+    const tbody = document.querySelector('#salesTable tbody');
+    tbody.innerHTML = "";
+    if (sales.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;">Aucune vente</td></tr>`;
+      return;
+    }
+    sales.forEach(s => {
+      const client = clients.find(c => c.id === s.clientId);
+      const product = products.find(p => p.id === s.productId);
+      const total = product ? product.price * s.quantity : 0;
+      const dateStr = new Date(s.date).toLocaleString();
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${dateStr}</td>
+        <td>${client ? client.name : "?"}</td>
+        <td>${product ? product.name : "?"}</td>
+        <td>${s.quantity}</td>
+        <td>${total.toLocaleString()}</td>
+        <td>
+          <button onclick="printSale('${s.id}')">🖨️</button>
+          <button onclick="deleteSale('${s.id}')">🗑️</button>
+        </td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Options for sale form
+  function updateSaleClientOptions() {
+    const select = document.getElementById('saleClient');
+    select.innerHTML = `<option value="">--Choisir un client--</option>`;
+    clients.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = c.name;
+      select.appendChild(opt);
+    });
+  }
+  function updateSaleProductOptions() {
+    const select = document.getElementById('saleProduct');
+    select.innerHTML = `<option value="">--Choisir un produit--</option>`;
+    products.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name + " (stock: " + p.stock + ")";
+      select.appendChild(opt);
+    });
+  }
+
+  // CSV export
+  function exportSalesCSV() {
+    let csv = "Date,Client,Produit,Quantité,Total\n";
+    sales.forEach(s => {
+      const client = clients.find(c => c.id === s.clientId);
+      const product = products.find(p => p.id === s.productId);
+      const total = product ? product.price * s.quantity : 0;
+      const dateStr = new Date(s.date).toLocaleString();
+      csv += `"${dateStr}","${client?client.name:"?"}","${product?product.name:"?"}",${s.quantity},${total}\n`;
+    });
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = "ventes.csv";
+    a.click();
+  }
+
+  // Print sale (PDF)
+  async function printSale(id) {
+    const sale = sales.find(s => s.id === id);
+    if (!sale) return;
+    const client = clients.find(c => c.id === sale.clientId);
+    const product = products.find(p => p.id === sale.productId);
+    if (!client || !product) return;
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(18);
+    doc.text("Sambéne Multiservices - Facture de Vente", 20, 25);
+
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "normal");
+    doc.text("Gestion Sambéne Multiservices", 20, 32);
+    doc.text("Adresse : Joal", 20, 38);
+    doc.text("Téléphone : 76 228 04 15", 20, 44);
+
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "bold");
+    doc.text("Informations client:", 20, 60);
+    doc.setFont("helvetica", "normal");
+    doc.text("Nom: " + client.name, 20, 68);
+    doc.text("Téléphone: " + client.phone, 20, 74);
+    if (client.email) doc.text("Email: " + client.email, 20, 80);
+    if (client.address) doc.text("Adresse: " + client.address, 20, 86);
+
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "bold");
+    doc.text("Détails de la vente:", 20, 105);
+    doc.setFont("helvetica", "normal");
+    doc.text("Produit: " + product.name, 20, 113);
+    doc.text("Catégorie: " + product.category, 20, 119);
+    doc.text("Quantité: " + sale.quantity, 20, 125);
+    doc.text("Prix unitaire: " + product.price.toLocaleString() + " F CFA", 20, 131);
+    doc.text("Total: " + (product.price * sale.quantity).toLocaleString() + " F CFA", 20, 137);
+
+    doc.save("facture.pdf");
+  }
+
+  // Render charts
+  function renderCharts() {
+    // Sales by category
+    const catTotals = {};
+    sales.forEach(s => {
+      const prod = products.find(p => p.id === s.productId);
+      if (!prod) return;
+      catTotals[prod.category] = (catTotals[prod.category] || 0) + s.quantity * prod.price;
+    });
+    const ctx1 = document.getElementById('salesByCategoryChart').getContext('2d');
+    if (salesByCategoryChart) salesByCategoryChart.destroy();
+    salesByCategoryChart = new Chart(ctx1, {
+      type: 'pie',
+      data: {
+        labels: Object.keys(catTotals),
+        datasets: [{
+          data: Object.values(catTotals),
+          backgroundColor: ['#003366','#006699','#3399cc','#66ccff','#99ccff']
+        }]
+      }
+    });
+
+    // Top products
+    const prodTotals = {};
+    sales.forEach(s => {
+      const prod = products.find(p => p.id === s.productId);
+      if (!prod) return;
+      prodTotals[prod.name] = (prodTotals[prod.name] || 0) + s.quantity;
+    });
+    const sorted = Object.entries(prodTotals).sort((a,b) => b[1]-a[1]).slice(0,5);
+    const ctx2 = document.getElementById('topProductsChart').getContext('2d');
+    if (topProductsChart) topProductsChart.destroy();
+    topProductsChart = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: sorted.map(e => e[0]),
+        datasets: [{
+          label: 'Quantité vendue',
+          data: sorted.map(e => e[1]),
+          backgroundColor: '#003366'
+        }]
+      }
+    });
+  }
+
+  // Global functions for edit/delete
+  window.editProduct = function(id) {
+    const p = products.find(p => p.id === id);
+    if (!p) return;
+    document.getElementById('productName').value = p.name;
+    document.getElementById('productCategory').value = p.category;
+    document.getElementById('productPrice').value = p.price;
+    document.getElementById('productStock').value = p.stock;
+    editingProductId = id;
+  };
+  window.deleteProduct = function(id) {
+    if (!confirm("Supprimer ce produit ?")) return;
+    products = products.filter(p => p.id !== id);
+    saveData(); renderProducts(); updateDashboard(); updateSaleProductOptions();
+  };
+  window.editClient = function(id) {
+    const c = clients.find(c => c.id === id);
+    if (!c) return;
+    document.getElementById('clientName').value = c.name;
+    document.getElementById('clientPhone').value = c.phone;
+    document.getElementById('clientEmail').value = c.email;
+    document.getElementById('clientAddress').value = c.address;
+    editingClientId = id;
+  };
+  window.deleteClient = function(id) {
+    if (!confirm("Supprimer ce client ?")) return;
+    clients = clients.filter(c => c.id !== id);
+    saveData(); renderClients(); updateDashboard(); updateSaleClientOptions();
+  };
+  window.deleteSale = function(id) {
+    if (!confirm("Supprimer cette vente ?")) return;
+    sales = sales.filter(s => s.id !== id);
+    saveData(); renderSales(); updateDashboard();
+  };
+  window.printSale = printSale;
+
+  // Event listeners
+  tabs.forEach(t => {
+    t.addEventListener('click', () => showTab(t.dataset.tab));
+  });
+  document.getElementById('productForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('productName').value.trim();
+    const category = document.getElementById('productCategory').value.trim();
+    const price = Number(document.getElementById('productPrice').value);
+    const stock = Number(document.getElementById('productStock').value);
+    if (editingProductId) {
+      const p = products.find(p => p.id === editingProductId);
+      if (p) {
+        p.name = name; p.category = category; p.price = price; p.stock = stock;
+      }
+      editingProductId = null;
+    } else {
+      products.push({ id: generateId(), name, category, price, stock });
+    }
+    saveData(); renderProducts(); updateDashboard(); updateSaleProductOptions();
+    e.target.reset();
+  });
+  document.getElementById('clientForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = document.getElementById('clientName').value.trim();
+    const phone = document.getElementById('clientPhone').value.trim();
+    const email = document.getElementById('clientEmail').value.trim();
+    const address = document.getElementById('clientAddress').value.trim();
+    if (editingClientId) {
+      const c = clients.find(c => c.id === editingClientId);
+      if (c) { c.name = name; c.phone = phone; c.email = email; c.address = address; }
+      editingClientId = null;
+    } else {
+      clients.push({ id: generateId(), name, phone, email, address });
+    }
+    saveData(); renderClients(); updateDashboard(); updateSaleClientOptions();
+    e.target.reset();
+  });
+  document.getElementById('saleForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const clientId = document.getElementById('saleClient').value;
+    const productId = document.getElementById('saleProduct').value;
+    const quantity = Number(document.getElementById('saleQuantity').value);
+    if (!clientId || !productId) return;
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+    if (product.stock < quantity) {
+      alert("Stock insuffisant !");
+      return;
+    }
+    product.stock -= quantity;
+    sales.push({ id: generateId(), clientId, productId, quantity, date: new Date().toISOString() });
+    saveData(); renderSales(); updateDashboard(); renderProducts(); updateSaleProductOptions();
+    e.target.reset();
+  });
+  document.getElementById('exportSalesCSV').addEventListener('click', exportSalesCSV);
+
+  // Login
+  loginBtn.addEventListener('click', () => {
+    const entered = adminPasswordInput.value;
+    if (entered === ADMIN_PASSWORD) {
+      loginModal.style.display = "none";
+      loadData(); renderProducts(); renderClients(); renderSales(); updateDashboard();
+    } else {
+      loginError.style.display = "block";
+    }
+  });
+  adminPasswordInput.addEventListener('keydown', e => {
+    if (e.key === "Enter") {
+      loginBtn.click();
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
